@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Database;
+use EnrolmentSync\Schema;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+const EXIT_ERROR = 1;
+const EXIT_USAGE = 2;
+
+$arguments = array_slice($argv, 1);
+
+if ($arguments !== ['create-schema']) {
+    fwrite(STDERR, "Usage: php bin/sync create-schema\n");
+    exit(EXIT_USAGE);
+}
+
+try {
+    Schema::create(Database::connect());
+    echo "Schema ready.\n";
+} catch (PDOException $e) {
+    fwrite(STDERR, "Database error: {$e->getMessage()}\n");
+    exit(EXIT_ERROR);
+} catch (RuntimeException $e) {
+    fwrite(STDERR, "{$e->getMessage()}\n");
+    exit(EXIT_ERROR);
+}
