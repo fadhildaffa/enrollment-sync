@@ -22,6 +22,8 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit --testsuite Unit",
+        "test:integration": "phpunit --testsuite Integration",
+        "test:all": "phpunit"
     }
 }

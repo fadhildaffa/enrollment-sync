@@ -88,6 +88,53 @@ final class SyncApplicationTest extends TestCase
         self::assertStringContainsString('Import error:', $stderr);
     }
 
+    public function testBinSyncExecutableRunsDryRunJsonSubprocess(): void
+    {
+        $binSync = realpath(__DIR__ . '/../../bin/sync');
+        $sample = realpath(__DIR__ . '/../../sample/enrolments_sample.csv');
+        self::assertIsString($binSync);
+        self::assertIsString($sample);
+
+        $cmd = [
+            PHP_BINARY,
+            '-d',
+            'memory_limit=128M',
+            $binSync,
+            'import',
+            '--file',
+            $sample,
+            '--dry-run',
+            '--format=json',
+        ];
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+
+        $process = proc_open($cmd, $descriptors, $pipes);
+        self::assertIsResource($process);
+
+        fclose($pipes[0]);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $exitCode = proc_close($process);
+
+        // If DB env vars are not set on the host, the entrypoint still reaches SyncApplication (exit 1 with Missing env, never exit 2 usage error).
+        if ($exitCode === SyncApplication::EXIT_OK) {
+            $decoded = json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame(['rows'], array_keys($decoded));
+            self::assertCount(36, $decoded['rows']);
+        } else {
+            self::assertSame(SyncApplication::EXIT_ERROR, $exitCode, $stderr);
+            self::assertStringContainsString('Missing environment variable:', $stderr);
+        }
+    }
+
     /**
      * @param list<string> $argv
      * @return array{0: int, 1: string, 2: string}
