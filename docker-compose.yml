@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER:-sync}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sync}
+      POSTGRES_DB: ${DB_NAME:-sync}
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USER:-sync} -d ${DB_NAME:-sync}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./docker/php
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-sync}
+      DB_PASSWORD: ${DB_PASSWORD:-sync}
+      DB_NAME: ${DB_NAME:-sync}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "composer install --no-interaction && php bin/sync create-schema && php -S 0.0.0.0:8000 -t public"
+
+  web:
+    image: node:22
+    working_dir: /app/web
+    volumes:
+      - ./:/app
+    # Diganti saat frontend dibuat.
+    command: ["node", "-v"]
+
+volumes:
+  dbdata:
