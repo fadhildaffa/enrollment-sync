@@ -43,9 +43,9 @@ Each entry: the ambiguity, what was decided, and why.
 - **Limit:** `mcdonald` becomes `Mcdonald`.
 
 ## Messy files
-- **Decision:** detect `,`, `;` or tab from the header row (by matching expected columns), and accept a UTF-8 BOM and Windows-1252 text. Extra columns are ignored. Blank lines are not reported but still count in the row number.
-- **Decision:** a suspected unclosed quote rejects the whole file.
-- **Why:** header-based detection prevents characters like `;` inside extra columns (such as `notes` in the sample file) from misidentifying the delimiter, and rejecting unclosed quotes avoids silently swallowing following rows.
+- **Decision:** detect `,`, `;` or tab from the header row (by matching expected columns), and accept a UTF-8 BOM and Windows-1252 text. Extra columns declared in the header are ignored; rows with more cells than the header row are flagged malformed (`missing_field`). Blank lines are not reported but still count in the row number.
+- **Decision:** duplicate required header columns or a suspected unclosed quote reject the whole file.
+- **Why:** header-based detection prevents characters like `;` inside extra columns (such as `notes` in the sample file) from misidentifying the delimiter, rejecting rows exceeding the header column count prevents silent column shifting from unquoted delimiters, and rejecting unclosed quotes avoids silently swallowing following rows.
 
 ## Records absent from a later file
 - **Unclear:** the brief states *"The file is the source of truth: after an import, the database must match the file"*, yet also states *"Files come from several exporting systems"* and *"Never overwrite stored data with older data"*. It does not define what happens to stored enrolments missing from a later CSV.

@@ -92,6 +92,26 @@ final class RowValidatorTest extends TestCase
         self::assertTrue((new RowValidator())->validate($row)->valid);
     }
 
+    public function testRejectsMalformedColumnCountAsMissingField(): void
+    {
+        $row = new CsvRow(1, [
+            'email' => 'user@example.com',
+            'first_name' => 'Jane',
+            'last_name' => 'Doe',
+            'course_code' => 'CS101',
+            'role' => 'student',
+            'starts_at' => '2026-03-11T09:00:00',
+            'ends_at' => '2026-11-11T17:00:00',
+            'status' => 'active',
+            'source_updated_at' => '2026-02-11T08:00:00',
+        ], malformedColumns: true);
+
+        $validated = (new RowValidator())->validate($row);
+
+        self::assertFalse($validated->valid);
+        self::assertSame('missing_field', $validated->errorReason);
+    }
+
     /**
      * @param array<string, string> $overrides
      */

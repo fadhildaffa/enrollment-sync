@@ -11,6 +11,10 @@ final class RowValidator
 
     public function validate(CsvRow $row): ValidatedRow
     {
+        if ($row->malformedColumns) {
+            return ValidatedRow::invalid($row, 'missing_field');
+        }
+
         $fields = $row->fields;
 
         $email = Normalizer::email($fields['email']);

@@ -86,6 +86,29 @@ final class CsvReaderTest extends TestCase
         iterator_to_array((new CsvReader())->readRows('/tmp/nonexistent_enrolment_sync_file.csv'), false);
     }
 
+    public function testFlagsRowExceedingHeaderColumnCountAsMalformed(): void
+    {
+        $csv = "email,first_name,last_name,course_code,role,starts_at,ends_at,status,source_updated_at\n"
+            . "a@example.com,Jane,Doe,extra_unquoted,CS101,student,2026-03-01T09:00:00,2026-11-01T17:00:00,active,2026-02-01T08:00:00\n"
+            . "b@example.com,Minh,Doe,CS101,student,2026-03-01T09:00:00,2026-11-01T17:00:00,active,2026-02-01T08:00:00\n";
+
+        $rows = iterator_to_array((new CsvReader())->readRows($this->createTempFile($csv)), false);
+
+        self::assertCount(2, $rows);
+        self::assertTrue($rows[0]->malformedColumns);
+        self::assertFalse($rows[1]->malformedColumns);
+    }
+
+    public function testRejectsDuplicateRequiredHeaderColumns(): void
+    {
+        $csv = "email,first_name,last_name,course_code,role,starts_at,ends_at,status,source_updated_at,email\n";
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage('Duplicate required column');
+
+        iterator_to_array((new CsvReader())->readRows($this->createTempFile($csv)), false);
+    }
+
     private function createTempFile(string $content): string
     {
         $path = tempnam(sys_get_temp_dir(), 'csv_test_');

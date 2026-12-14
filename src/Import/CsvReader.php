@@ -46,7 +46,7 @@ final class CsvReader
                 throw new ImportException('CSV file is empty or missing a header row.');
             }
 
-            [$delimiter, $columnMap] = $this->parseHeader($headerRaw);
+            [$delimiter, $columnMap, $headerCount] = $this->parseHeader($headerRaw);
             $dataLine = 0;
 
             while (!feof($handle)) {
@@ -81,7 +81,8 @@ final class CsvReader
                 }
 
                 $cells = str_getcsv(rtrim($buffer, "\r\n"), $delimiter, '"', '');
-                yield new CsvRow($recordLine, $this->extractFields($cells, $columnMap));
+                $malformedColumns = count($cells) > $headerCount;
+                yield new CsvRow($recordLine, $this->extractFields($cells, $columnMap), $malformedColumns);
             }
         } finally {
             fclose($handle);
@@ -118,7 +119,7 @@ final class CsvReader
     }
 
     /**
-     * @return array{0: string, 1: array<string, int>}
+     * @return array{0: string, 1: array<string, int>, 2: int}
      */
     private function parseHeader(string $headerLine): array
     {
@@ -129,17 +130,33 @@ final class CsvReader
         foreach (self::CANDIDATE_DELIMITERS as $delimiter) {
             $headers = str_getcsv($headerLine, $delimiter, '"', '');
             $map = [];
+            $duplicates = [];
 
             foreach ($headers as $index => $name) {
                 $key = strtolower(trim((string) $name));
-                if ($key !== '' && !isset($map[$key])) {
-                    $map[$key] = $index;
+                if ($key === '') {
+                    continue;
                 }
+
+                if (isset($map[$key])) {
+                    if (in_array($key, self::REQUIRED_COLUMNS, true)) {
+                        $duplicates[] = $key;
+                    }
+                    continue;
+                }
+
+                $map[$key] = $index;
+            }
+
+            if ($duplicates !== []) {
+                throw new ImportException(
+                    'Duplicate required column in CSV header: ' . implode(', ', array_unique($duplicates)),
+                );
             }
 
             $missing = array_diff(self::REQUIRED_COLUMNS, array_keys($map));
             if ($missing === []) {
-                return [$delimiter, $map];
+                return [$delimiter, $map, count($headers)];
             }
         }
 

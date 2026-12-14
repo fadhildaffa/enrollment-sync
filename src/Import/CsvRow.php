@@ -22,6 +22,7 @@ final readonly class CsvRow
     public function __construct(
         public int $line,
         public array $fields,
+        public bool $malformedColumns = false,
     ) {
     }
 }
