@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "${DB_EXTERNAL_PORT:-5433}:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,20 +25,37 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
+      PHP_CLI_SERVER_WORKERS: 4
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "composer install --no-interaction && php bin/sync create-schema && php -S 0.0.0.0:8000 -t public"
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8000/health') === false ? 1 : 0);\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    command: >
+      sh -c "composer install --no-interaction
+      && php bin/sync create-schema
+      && php -d memory_limit=128M -d upload_max_filesize=64M -d post_max_size=64M -S 0.0.0.0:8000 -t public"
 
   web:
     image: node:22
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Diganti saat frontend dibuat.
-    command: ["node", "-v"]
+      - web_node_modules:/app/web/node_modules
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173"
 
 volumes:
   dbdata:
+  web_node_modules:
