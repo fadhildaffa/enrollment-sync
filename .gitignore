@@ -2,3 +2,5 @@
 /web/node_modules/
 /web/dist/
 .env
+.phpunit.result.cache
+.DS_Store

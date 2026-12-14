@@ -16,6 +16,11 @@
             "EnrolmentSync\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "EnrolmentSync\\Tests\\": "tests/"
+        }
+    },
     "scripts": {
         "test": "phpunit"
     }
