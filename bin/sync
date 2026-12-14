@@ -3,13 +3,21 @@
 
 declare(strict_types=1);
 
+use EnrolmentSync\Cli\SyncApplication;
 use EnrolmentSync\Database;
 use EnrolmentSync\Schema;
+use EnrolmentSync\Import\PdoEnrolmentStore;
 
 require __DIR__ . '/../vendor/autoload.php';
 
 const EXIT_ERROR = 1;
 const EXIT_USAGE = 2;
+$app = new SyncApplication(
+    static fn (): PDO => Database::connect(),
+    static fn (PDO $pdo): PdoEnrolmentStore => new PdoEnrolmentStore($pdo),
+    STDOUT,
+    STDERR,
+);
 
 $arguments = array_slice($argv, 1);
 
@@ -28,3 +36,4 @@ try {
     fwrite(STDERR, "{$e->getMessage()}\n");
     exit(EXIT_ERROR);
 }
+exit($app->run($argv));
